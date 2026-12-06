@@ -29,29 +29,54 @@ for column in columns_to_prepare:
     # Deadline analysis
 today = pd.Timestamp.now(tz="Asia/Kathmandu").normalize().tz_localize(None)
 
+df["deadline_date"] = pd.to_datetime(
+    df["deadline"],
+    errors="coerce",
+    format="mixed",
+    utc=True
+)
+
 df["deadline_date"] = (
-    pd.to_datetime(df["deadline"], errors="coerce", utc=True)
+    df["deadline_date"]
     .dt.tz_convert("Asia/Kathmandu")
     .dt.tz_localize(None)
     .dt.normalize()
 )
 
+
 def classify_deadline(deadline):
+    """
+    Classify job opportunities based on their application deadlines.
+
+    Categories:
+    - Expired: Deadline has already passed.
+    - Due within 7 days: Deadline is today or within the next 7 days.
+    - Due after 7 days: Deadline is more than 7 days away.
+    - Not specified: Deadline is missing or invalid.
+    """
+
     if pd.isna(deadline):
         return "Not specified"
+
     elif deadline < today:
         return "Expired"
+
     elif deadline <= today + pd.Timedelta(days=7):
         return "Due within 7 days"
+
     else:
-        return "Upcoming"
+        return "Due after 7 days"
+
 
 df["deadline_status"] = df["deadline_date"].apply(classify_deadline)
+
 
 # Dashboard heading
 st.title("🇳🇵 Nepal Job Market Intelligence Dashboard")
 st.write("Explore job and other opportunity information collected from Nepal Impact API.")
-st.caption("Dataset: 55 collected records (your dataset may change when refreshed).")
+st.caption(
+    f"Dataset: {len(df)} records currently loaded from the database."
+)
 
 # Sidebar filters
 st.sidebar.header("Filter Opportunities")
@@ -128,7 +153,8 @@ col4.metric("On-site Opportunities",
 # Deadline overview
 st.subheader("Application Deadline Overview")
 
-deadline_col1, deadline_col2, deadline_col3 = st.columns(3)
+
+deadline_col1, deadline_col2, deadline_col3, deadline_col4 = st.columns(4)
 
 deadline_col1.metric(
     "Expired",
@@ -141,8 +167,13 @@ deadline_col2.metric(
 )
 
 deadline_col3.metric(
-    "Upcoming",
-    (filtered_df["deadline_status"] == "Upcoming").sum()
+    "Due After 7 Days",
+    (filtered_df["deadline_status"] == "Due after 7 days").sum()
+)
+
+deadline_col4.metric(
+    "Not Specified",
+    (filtered_df["deadline_status"] == "Not specified").sum()
 )
 
 if filtered_df.empty:

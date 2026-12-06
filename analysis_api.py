@@ -1,3 +1,4 @@
+
 import pandas as pd
 import sqlite3
 import plotly.express as px
@@ -5,41 +6,56 @@ import plotly.express as px
 # Connect to database
 connection = sqlite3.connect("data/nepalimpact_jobs.db")
 
-# Read data
-df = pd.read_sql("SELECT * FROM jobs", connection)
+try:
+    # Read data
+    df = pd.read_sql("SELECT * FROM jobs", connection)
 
-# Count remote work types
-print("Remote Work Types:")
-print(df["remote_type"].value_counts(dropna=False))
+    # Count remote work types
+    print("Remote Work Types:")
+    print(df["remote_type"].value_counts(dropna=False))
 
-# Prepare chart data
-remote_counts = (
-    df["remote_type"]
-    .value_counts()
-    .reset_index()
-)
+    # Replace missing values
+    df["remote_type"] = (
+        df["remote_type"]
+        .fillna("Not specified")
+        .astype(str)
+    )
 
-remote_counts.columns = ["remote_type", "total_jobs"]
+    # Prepare chart data
+    remote_counts = (
+        df["remote_type"]
+        .value_counts()
+        .reset_index()
+    )
 
-# Create chart
-fig = px.bar(
-    remote_counts,
-    x="remote_type",
-    y="total_jobs",
-    title="Job Opportunities by Work Arrangement",
-    labels={
-        "remote_type": "Work Arrangement",
-        "total_jobs": "Number of Opportunities"
-    },
-    text="total_jobs"
-)
+    remote_counts.columns = ["remote_type", "total_jobs"]
 
-fig.update_traces(textposition="outside")
+    # Check chart data
+    print("\nChart Data:")
+    print(remote_counts)
+    print("\nData Types:")
+    print(remote_counts.dtypes)
 
-# Save chart
-fig.write_html("data/remote_analysis.html")
+    # Create chart
+    fig = px.bar(
+        remote_counts,
+        x="remote_type",
+        y="total_jobs",
+        title="Job Opportunities by Work Arrangement",
+        labels={
+            "remote_type": "Work Arrangement",
+            "total_jobs": "Number of Opportunities"
+        },
+        text="total_jobs"
+    )
 
-print("\nRemote work chart created successfully!")
-print("Saved at: data/remote_analysis.html")
+    fig.update_traces(textposition="outside")
 
-connection.close()
+    # Save chart
+    fig.write_html("data/remote_analysis.html")
+
+    print("\nRemote work chart created successfully!")
+    print("Saved at: data/remote_analysis.html")
+
+finally:
+    connection.close()
